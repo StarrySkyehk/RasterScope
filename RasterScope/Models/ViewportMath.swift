@@ -106,22 +106,11 @@ public enum ViewportMath {
 
         let renderedW = Double(imageSizePx.width) * zoom
         let renderedH = Double(imageSizePx.height) * zoom
-        let viewW = Double(viewSizePx.width)
-        let viewH = Double(viewSizePx.height)
 
-        let maxOffsetX: Double
-        if renderedW <= viewW {
-            maxOffsetX = max(0, (viewW - renderedW) * 0.25)
-        } else {
-            maxOffsetX = (renderedW - viewW) * 0.5 + viewW * 0.15
-        }
-
-        let maxOffsetY: Double
-        if renderedH <= viewH {
-            maxOffsetY = max(0, (viewH - renderedH) * 0.25)
-        } else {
-            maxOffsetY = (renderedH - viewH) * 0.5 + viewH * 0.15
-        }
+        // Allow panning any image pixel to the viewport center (for pinch zoom & crosshair inspector)
+        // while keeping the image from drifting completely off-screen.
+        let maxOffsetX = max(0.0, renderedW * 0.5)
+        let maxOffsetY = max(0.0, renderedH * 0.5)
 
         var ox = min(maxOffsetX, max(-maxOffsetX, state.offsetX))
         var oy = min(maxOffsetY, max(-maxOffsetY, state.offsetY))

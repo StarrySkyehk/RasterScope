@@ -24,7 +24,8 @@ final class ViewportMathTests: XCTestCase {
         let viewSize = CGSize(width: 1000, height: 2000)
         let imageSize = CGSize(width: 100, height: 100)
         let initial = ViewportState(zoom: 4.0, offsetX: 30.0, offsetY: -40.0)
-        let anchor = CGPoint(x: 680, y: 1240)
+        // Anchor lies inside the 400x400 rendered image (imgX=57.5, imgY=80.0).
+        let anchor = CGPoint(x: 560, y: 1080)
 
         let viewCenter = CGPoint(x: viewSize.width * 0.5, y: viewSize.height * 0.5)
         let imgCenter = CGPoint(x: imageSize.width * 0.5, y: imageSize.height * 0.5)
@@ -46,6 +47,22 @@ final class ViewportMathTests: XCTestCase {
 
         XCTAssertEqual(beforeImgX, afterImgX, accuracy: 0.01)
         XCTAssertEqual(beforeImgY, afterImgY, accuracy: 0.01)
+
+        // Verify corner pixel (0, 0) can still be panned to viewport center when zoomed in.
+        let cornerCentered = ViewportMath.clamped(
+            state: ViewportState(zoom: 16.0, offsetX: 50.0 * 16.0 - 8.0, offsetY: 50.0 * 16.0 - 8.0),
+            viewSizePx: viewSize,
+            imageSizePx: imageSize,
+            integerSnap: false
+        )
+        let centerHit = ViewportMath.imagePixelCoordinate(
+            atViewPointPx: viewCenter,
+            state: cornerCentered,
+            viewSizePx: viewSize,
+            imageSizePx: imageSize
+        )
+        XCTAssertEqual(centerHit?.x, 0)
+        XCTAssertEqual(centerHit?.y, 0)
     }
 
     func testSnappedIntegerZoomAndPixelHitTesting() {
