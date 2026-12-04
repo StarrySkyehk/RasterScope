@@ -1,0 +1,40 @@
+name: RasterScope
+options:
+  bundleIdPrefix: com.starryskyehk
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
+    ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: "AccentColor"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  RasterScope:
+    type: application
+    platform: iOS
+    sources:
+      - path: RasterScope
+    info:
+      path: RasterScope/Resources/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.starryskyehk.rasterscope
+        PRODUCT_NAME: RasterScope
+        GENERATE_INFOPLIST_FILE: "NO"
+        SUPPORTS_MACCATALYST: "NO"
+  RasterScopeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: RasterScopeTests
+    dependencies:
+      - target: RasterScope
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.starryskyehk.rasterscope.tests
+        GENERATE_INFOPLIST_FILE: "YES"

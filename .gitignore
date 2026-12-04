@@ -1,0 +1,10 @@
+*.xcodeproj
+build/
+DerivedData/
+Payload/
+*.ipa
+.DS_Store
+xcuserdata/
+*.xcuserstate
+*.moved-aside
+.swiftpm/
