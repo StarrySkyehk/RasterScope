@@ -27,7 +27,8 @@ jobs:
         run: |
           brew install xcodegen
           xcodegen generate
-          xcodebuild -project RasterScope.xcodeproj -target RasterScope -configuration Release -showBuildSettings | grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION"
+          git diff --exit-code RasterScope/Resources/Info.plist
+          xcodebuild -project RasterScope.xcodeproj -target RasterScope -configuration Release -showBuildSettings | grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION|INFOPLIST_FILE"
 
       - name: Run unit tests on iOS Simulator
         run: |
@@ -70,6 +71,7 @@ jobs:
           test -d "$APP_PATH"
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
           BUILD_NUM=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
+          echo "Resolved version: v${VERSION} (build ${BUILD_NUM})"
           IPA_NAME="RasterScope-v${VERSION}-iOS27-unsigned.ipa"
           ARTIFACT_NAME="RasterScope-v${VERSION}-iOS27-unsigned-ipa"
           RELEASE_TAG="v${VERSION}"
