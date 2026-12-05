@@ -1,7 +1,34 @@
+import CoreGraphics
 import Foundation
 import Observation
 import Photos
 import UIKit
+
+public enum ThumbnailCropper {
+    public static func centerSquare(cgImage: CGImage) -> CGImage {
+        let width = cgImage.width
+        let height = cgImage.height
+        guard width > 0, height > 0, width != height else {
+            return cgImage
+        }
+        let side = min(width, height)
+        let originX = (width - side) / 2
+        let originY = (height - side) / 2
+        let rect = CGRect(x: originX, y: originY, width: side, height: side)
+        return cgImage.cropping(to: rect) ?? cgImage
+    }
+
+    public static func centerSquare(image: UIImage) -> UIImage {
+        guard let cgImage = image.cgImage else {
+            return image
+        }
+        let cropped = centerSquare(cgImage: cgImage)
+        guard cropped !== cgImage else {
+            return image
+        }
+        return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)
+    }
+}
 
 public struct AlbumSummary: Identifiable, Hashable {
     public let id: String
@@ -173,8 +200,9 @@ public final class PhotoLibraryStore {
             contentMode: .aspectFill,
             options: options
         ) { image, _ in
+            let cropped = image.map { ThumbnailCropper.centerSquare(image: $0) }
             Task { @MainActor in
-                completion(image)
+                completion(cropped)
             }
         }
     }

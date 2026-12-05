@@ -236,3 +236,58 @@ final class TestPatternGeneratorTests: XCTestCase {
         }
     }
 }
+
+final class ThumbnailCropperTests: XCTestCase {
+    func testCenterSquareCropsTallLongScreenshotAndWidePanorama() throws {
+        // 1) Tall long screenshot (100x800): center rows 350..<450 are green, top/bottom are red.
+        let tallW = 100
+        let tallH = 800
+        var tallBytes = Data(capacity: tallW * tallH * 4)
+        for y in 0..<tallH {
+            let isCenter = y >= 350 && y < 450
+            let r: UInt8 = isCenter ? 0 : 255
+            let g: UInt8 = isCenter ? 255 : 0
+            for _ in 0..<tallW {
+                tallBytes.append(contentsOf: [r, g, 0, 255])
+            }
+        }
+        let tallCG = try XCTUnwrap(PixelFrame(width: tallW, height: tallH, rgbaBytes: tallBytes).makeCGImage())
+        let tallCropped = ThumbnailCropper.centerSquare(cgImage: tallCG)
+        XCTAssertEqual(tallCropped.width, 100)
+        XCTAssertEqual(tallCropped.height, 100)
+
+        let tallCroppedRGBA = try ImageLoader.extractStraightRGBA8(from: tallCropped)
+        let tallFrame = PixelFrame(width: 100, height: 100, rgbaBytes: tallCroppedRGBA)
+        XCTAssertEqual(tallFrame.pixelColor(x: 0, y: 0), PixelColor(r: 0, g: 255, b: 0, a: 255))
+        XCTAssertEqual(tallFrame.pixelColor(x: 99, y: 99), PixelColor(r: 0, g: 255, b: 0, a: 255))
+
+        // 2) Wide panorama (800x100): center cols 350..<450 are blue, left/right are red.
+        let wideW = 800
+        let wideH = 100
+        var wideBytes = Data(capacity: wideW * wideH * 4)
+        for _ in 0..<wideH {
+            for x in 0..<wideW {
+                let isCenter = x >= 350 && x < 450
+                let r: UInt8 = isCenter ? 0 : 255
+                let b: UInt8 = isCenter ? 255 : 0
+                wideBytes.append(contentsOf: [r, 0, b, 255])
+            }
+        }
+        let wideCG = try XCTUnwrap(PixelFrame(width: wideW, height: wideH, rgbaBytes: wideBytes).makeCGImage())
+        let wideCropped = ThumbnailCropper.centerSquare(cgImage: wideCG)
+        XCTAssertEqual(wideCropped.width, 100)
+        XCTAssertEqual(wideCropped.height, 100)
+
+        let wideCroppedRGBA = try ImageLoader.extractStraightRGBA8(from: wideCropped)
+        let wideFrame = PixelFrame(width: 100, height: 100, rgbaBytes: wideCroppedRGBA)
+        XCTAssertEqual(wideFrame.pixelColor(x: 0, y: 0), PixelColor(r: 0, g: 0, b: 255, a: 255))
+        XCTAssertEqual(wideFrame.pixelColor(x: 99, y: 99), PixelColor(r: 0, g: 0, b: 255, a: 255))
+
+        // 3) Already square (64x64): remains 64x64 unchanged.
+        let sqBytes = Data(repeating: 128, count: 64 * 64 * 4)
+        let sqCG = try XCTUnwrap(PixelFrame(width: 64, height: 64, rgbaBytes: sqBytes).makeCGImage())
+        let sqCropped = ThumbnailCropper.centerSquare(cgImage: sqCG)
+        XCTAssertEqual(sqCropped.width, 64)
+        XCTAssertEqual(sqCropped.height, 64)
+    }
+}

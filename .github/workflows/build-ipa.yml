@@ -67,18 +67,30 @@ jobs:
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/RasterScope.app"
           test -d "$APP_PATH"
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
+          BUILD_NUM=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
+          IPA_NAME="RasterScope-v${VERSION}-iOS27-unsigned.ipa"
+          ARTIFACT_NAME="RasterScope-v${VERSION}-iOS27-unsigned-ipa"
+          RELEASE_TAG="v${VERSION}"
+
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "BUILD_NUM=${BUILD_NUM}" >> "$GITHUB_ENV"
+          echo "IPA_NAME=${IPA_NAME}" >> "$GITHUB_ENV"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=${RELEASE_TAG}" >> "$GITHUB_ENV"
+
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
-          (cd build/ipa && zip -qry ../../RasterScope-iOS27-unsigned.ipa Payload)
-          test -s RasterScope-iOS27-unsigned.ipa
-          ls -lh RasterScope-iOS27-unsigned.ipa
-          unzip -l RasterScope-iOS27-unsigned.ipa | head -n 25
+          (cd build/ipa && zip -qry "../../${IPA_NAME}" Payload)
+          test -s "${IPA_NAME}"
+          ls -lh "${IPA_NAME}"
+          unzip -l "${IPA_NAME}" | head -n 25
 
       - name: Upload IPA workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RasterScope-iOS27-unsigned-ipa
-          path: RasterScope-iOS27-unsigned.ipa
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ env.IPA_NAME }}
           if-no-files-found: error
 
       - name: Publish IPA to GitHub Release
@@ -86,10 +98,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view latest-build >/dev/null 2>&1; then
-            gh release upload latest-build RasterScope-iOS27-unsigned.ipa --clobber
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA_NAME" --clobber
           else
-            gh release create latest-build RasterScope-iOS27-unsigned.ipa \
-              --title "RasterScope iOS 27 Latest Build" \
-              --notes "Automated unsigned iOS 27 IPA build from commit ${GITHUB_SHA}."
+            gh release create "$RELEASE_TAG" "$IPA_NAME" \
+              --target "$GITHUB_SHA" \
+              --title "RasterScope v${VERSION} (iOS 27)" \
+              --notes "Version v${VERSION} (build ${BUILD_NUM}) automated unsigned iOS 27 IPA build from commit ${GITHUB_SHA}: ${COMMIT_MSG}"
           fi

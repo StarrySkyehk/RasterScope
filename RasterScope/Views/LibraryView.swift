@@ -186,15 +186,21 @@ struct LibraryView: View {
                             )
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
-                                if let cgImage = item.primaryFrame.makeCGImage() {
-                                    Image(decorative: cgImage, scale: 1.0)
-                                        .interpolation(.none)
-                                        .resizable()
-                                        .aspectRatio(contentMode: .fill)
-                                        .frame(width: 92, height: 92)
-                                        .clipped()
-                                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                                }
+                                Color.black.opacity(0.3)
+                                    .frame(width: 92, height: 92)
+                                    .overlay {
+                                        if let cgImage = item.primaryFrame.makeCGImage() {
+                                            Image(decorative: cgImage, scale: 1.0)
+                                                .interpolation(.none)
+                                                .resizable()
+                                                .scaledToFill()
+                                                .allowsHitTesting(false)
+                                        }
+                                    }
+                                    .clipped()
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    .contentShape(RoundedRectangle(cornerRadius: 10))
+
                                 Text(item.metadata.displayName)
                                     .font(.caption2.weight(.medium))
                                     .lineLimit(1)
@@ -203,6 +209,7 @@ struct LibraryView: View {
                                     .font(.caption2.monospacedDigit())
                                     .foregroundStyle(.secondary)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
@@ -258,10 +265,13 @@ struct LibraryView: View {
                 } else {
                     LazyVGrid(columns: gridColumns, spacing: 4) {
                         ForEach(Array(store.assets.enumerated()), id: \.element.localIdentifier) { index, asset in
-                            PhotoGridCell(asset: asset, store: store)
-                                .onTapGesture {
-                                    openPHAsset(asset, index: index)
-                                }
+                            Button {
+                                openPHAsset(asset, index: index)
+                            } label: {
+                                PhotoGridCell(asset: asset, store: store)
+                            }
+                            .buttonStyle(.plain)
+                            .contentShape(RoundedRectangle(cornerRadius: 6))
                         }
                     }
                 }
@@ -310,6 +320,7 @@ struct LibraryView: View {
     // MARK: - Loaders
 
     private func openPHAsset(_ asset: PHAsset, index: Int) {
+        guard !isLoadingImage else { return }
         isLoadingImage = true
         Task {
             defer { isLoadingImage = false }
@@ -455,33 +466,32 @@ private struct PhotoGridCell: View {
     @State private var thumbnail: UIImage?
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .bottomTrailing) {
+        Color.white.opacity(0.06)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
                 if let thumbnail {
                     Image(uiImage: thumbnail)
                         .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: geo.size.width, height: geo.size.width)
-                        .clipped()
-                } else {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.06))
+                        .scaledToFill()
+                        .allowsHitTesting(false)
                 }
-
+            }
+            .overlay(alignment: .bottomTrailing) {
                 Text("\(asset.pixelWidth)×\(asset.pixelHeight)")
                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                     .background(Color.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 4))
                     .padding(4)
+                    .allowsHitTesting(false)
             }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .task(id: asset.localIdentifier) {
-            store.requestGridThumbnail(for: asset, targetSize: CGSize(width: 280, height: 280)) { image in
-                self.thumbnail = image
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .contentShape(RoundedRectangle(cornerRadius: 6))
+            .task(id: asset.localIdentifier) {
+                store.requestGridThumbnail(for: asset, targetSize: CGSize(width: 280, height: 280)) { image in
+                    self.thumbnail = image
+                }
             }
-        }
     }
 }

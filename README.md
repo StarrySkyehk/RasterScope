@@ -43,12 +43,12 @@ project.yml              # XcodeGen 工程配置
 每次推送到 `main` 分支或手动触发 `Build iOS 27 IPA` 工作流时，GitHub Actions 会在 `xcode-27` 环境中自动执行：
 1. `xcodegen generate` 生成 `RasterScope.xcodeproj`；
 2. 在 iOS Simulator 上运行 `RasterScopeTests` 单元测试；
-3. 编译 Release 无签名真机应用并打包为 `RasterScope-iOS27-unsigned.ipa`；
-4. 上传为 Workflow Artifact 并同步发布至 GitHub Releases (`latest-build`)。
+3. 编译 Release 无签名真机应用，读取 `Info.plist` 中的版本号并打包为 `RasterScope-v<版本号>-iOS27-unsigned.ipa`；
+4. 上传为 Workflow Artifact，并以版本号创建独立 GitHub Release（`v<版本号>`，保留全部历史版本不删除）。
 
 ## 自签名安装到 iPhone (iOS 27)
 
-请从本仓库 **Actions Artifacts** 或 **Releases (`latest-build`)** 下载 `RasterScope-iOS27-unsigned.ipa`，使用以下任意工具配合您的 Apple ID 重签名安装到手机：
+请从本仓库 **Releases**（按版本号如 `v1.0.1`）或 **Actions Artifacts** 下载对应版本的 `RasterScope-v<版本号>-iOS27-unsigned.ipa`，使用以下任意工具配合您的 Apple ID 重签名安装到手机：
 - **AltStore / SideStore**
 - **Sideloadly**
 - **TrollStore**（若设备支持）
